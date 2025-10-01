@@ -12,33 +12,38 @@ registers = [
     "00000000", #5 esp
     "00000000" #6 ebp
 ]
-flags = []
 def set_register_value(address : str, value : str):
     registers[int(address, 2)] = value
 
 def get_register_value(address : str):
     return registers[int(address, 2)]
 
+flags = {
+    "zero" : "0", #zf
+    "carry" : "0", #cf # subtrahend > 1 if this is 1
+}
+
 #########
+
 def execute_program(program):
     global program_counter
     while(True):
-        # Fetch
-        program_counter_int = int(program_counter, 2)
-        if program_counter_int >= len(program):
+        # Halt
+        if program_counter == "h":
+            program_counter = "000000"
             return
-        instruction = program[program_counter_int]
-        program_counter = alu.add_binary_string(program_counter, "00000001")
-
+        # Fetch
+        instruction = program[int(program_counter, 2)]
+        program_counter = alu.add(program_counter, "00000001")
         # Decode
         execute(instruction)
+        
 
 # Example
 # [
 def execute(instruction : str):
     global program_counter
     global registers
-
     instruction_bytes = instruction.split(" ")
     opcode = instruction_bytes[0]
     match opcode:
@@ -60,21 +65,49 @@ def execute(instruction : str):
             value = instruction_bytes[2]
             new_value = alu.add(reg_value, value)
             set_register_value(instruction_bytes[1], new_value)
-        case "00000101": # Subtract to register WIP
+        case "00000101": # Subtract to register
             reg_value = get_register_value(instruction_bytes[1])
             value = instruction_bytes[2]
             new_value = alu.subtract(reg_value, value)
             set_register_value(instruction_bytes[1], new_value)
-        case "00000110": # Multiply to register WIP
+        case "00000110": # Multiply to register
             reg_value = get_register_value(instruction_bytes[1])
             value = instruction_bytes[2]
             new_value = alu.multiply(reg_value, value)
             set_register_value(instruction_bytes[1], new_value)
-        case "00000111": # Divide to register WIP
+        case "00000111": # Divide to register
             reg_value = get_register_value(instruction_bytes[1])
             value = instruction_bytes[2]
             new_value = alu.divide(reg_value, value)
             set_register_value(instruction_bytes[1], new_value)
-        case "00001000": 
-            pass
-####
+        case "00001000": # Compare
+            r1 = get_register_value(instruction_bytes[1])
+            r2 = get_register_value(instruction_bytes[2])
+            difference = alu.subtract(r1, r2)
+            if difference == "00000000":
+                flags["zero"] = "1"
+            else:
+                flags["zero"] = "0"
+            flags["carry"] = alu.carry
+        case "00001001": # Jump
+            program_counter = instruction_bytes[1]
+        case "00001010": # Jump greater than
+            if flags["carry"] == "1":
+                program_counter = instruction_bytes[1]
+        case "00001011": # Jump less than
+            if flags["carry"] == "0":
+                program_counter = instruction_bytes[1]
+        case "00001100": # Jump equal
+            if flags["zero"] == "0":
+                program_counter = instruction_bytes[1]
+        case "00001101": # Jump not equal
+            if flags["zero"] == "1":
+                program_counter = instruction_bytes[1]
+        case "00001110": # Jump greater than or equal
+            if flags["carry"] == "1" or flags["zero"] == "1":
+                program_counter = instruction_bytes[1]
+        case "00001111": # Jump less than or equal
+            if flags["carry"] == "0" or flags["zero"] == "1":
+                program_counter = instruction_bytes[1]
+        case "11111111":
+            program_counter = "h"

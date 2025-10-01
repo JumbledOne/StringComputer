@@ -1,4 +1,3 @@
-
 def stringbit_and(a, b): return "1" if a == "1" and b == "1" else "0"
 def stringbit_or(a, b): return "1" if a == "1" or b == "1" else "0"
 def stringbit_not(a): return "0" if a == "1" else "1"

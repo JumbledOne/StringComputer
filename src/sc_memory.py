@@ -1,5 +1,3 @@
-# TOOD
-
 def generate_memory():
     for i in range(256):
         memory.append("00000000")
